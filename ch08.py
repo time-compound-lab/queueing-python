@@ -93,6 +93,19 @@ for f, name in ((exp1, "指数分布"), (one, "ぴったり 1"),
     print(f"{m:.4f} ± {h:.4f}  {name}")
 
 
+def blocked_pairs(seed, n=100_000):
+    rng = random.Random(seed)
+    g = [0.0 if rng.random() < 0.5
+         else rng.expovariate(4.0) for _ in range(n)]
+    s = [rng.expovariate(1.0) for _ in range(n)]
+    fate = desk(g, s, 10, room=10)[1][5000:]
+    return fmean(f == "full" for f in fate)
+
+
+m, h = ci([blocked_pairs(seed) for seed in seeds])
+print(f"{m:.4f} ± {h:.4f}  かたまって来る")
+
+
 # qsim.py に入れる
 def erlang_a(lam, mu, c, theta):
     """待ちきれずに帰る割合と、待たされる割合（M/M/c+M）"""
