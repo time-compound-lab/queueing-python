@@ -63,8 +63,8 @@ even = [10.0] * n
 free = [rng.expovariate(0.1) for _ in range(n)]
 for name, gs in (("きっちり", even), ("でたらめ", free)):
     w, g = bus_wait(gs, rng)
-    print(f"{name}  待ち {w:.1f} 分"
-          f"  居合わせた間隔 {g:.1f} 分")
+    print(f"{name} 待ち {w:4.1f} 分"
+          f" 間隔 {g:4.1f} 分")
 
 
 def cv2(xs):
@@ -79,7 +79,7 @@ for _ in range(300_000):
 lot = [x for x in all_t if rng.random() < 1 / 3]
 turn = all_t[::3]
 for name, xs in (("くじで 3 分の 1", lot),
-                 ("順番に 3 人おき", turn)):
+                 ("順番に 3 人ごと", turn)):
     d = [b - a for a, b in zip(xs, xs[1:])]
     print(f"{fmean(d):.2f} 分  {cv2(d):.2f}  {name}")
 

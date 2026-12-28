@@ -44,7 +44,7 @@ def crowd(lam, n, seed):
     return g, s
 
 
-print(" c  formula   simulation      P(wait>0)")
+print(" c    Wq  simulation   P(wait>0)")
 for c in (1, 2, 5, 10, 30):
     f = mmc(0.9 * c, 1.0, c)
     mean, late = [], []
@@ -54,9 +54,9 @@ for c in (1, 2, 5, 10, 30):
         mean.append(fmean(w))
         late.append(fmean(x > 0 for x in w))
     m, h = ci(mean)
-    p, q = ci(late)
-    print(f"{c:2} {f['Wq']:7.3f}  {m:6.3f} ± {h:.3f}"
-          f"  {f['C']:.3f} {p:.3f} ± {q:.3f}")
+    p = fmean(late)
+    print(f"{c:2} {f['Wq']:5.2f} {m:5.2f} ± {h:.2f}"
+          f"  {f['C']:.3f} {p:.3f}")
 
 
 from collections import deque
@@ -119,11 +119,17 @@ def staff(a, goal=0.8, t=20 / 180):
         c += 1
 
 
-print("calls/h      a    c   rho  spare")
+print("calls/h     a    c   rho")
 for calls in (20, 100, 400, 2000, 10_000):
     a = calls * 3 / 60
     c = staff(a)
-    print(f"{calls:7} {a:6.0f} {c:4} {a / c:5.0%}"
+    print(f"{calls:7} {a:5.0f} {c:4} {a / c:5.0%}")
+
+
+print("     a    c spare  /sqrt(a)")
+for a in (20, 100, 400, 2000, 10_000):
+    c = staff(a, t=0)
+    print(f"{a:6} {c:5} {c - a:5}"
           f" {(c - a) / math.sqrt(a):6.2f}")
 
 
@@ -133,7 +139,8 @@ def two_kinds(rng):
 
 
 base = mmc(9.0, 1.0, 10)["Wq"]
-print(f"{base:.3f}          公式")
+print(f"{base:.2f}  公式")
+print("simulation   直した値")
 for name, svc, cs2 in (
         ("ぴったり 1 分", lambda rng: 1.0, 0.0),
         ("1 割の客が長引く", two_kinds, 5.5)):
@@ -145,5 +152,5 @@ for name, svc, cs2 in (
         s = [svc(rng) for _ in g]
         xs.append(fmean(waits_c(g, s, 10)[SKIP:]))
     m, h = ci(xs)
-    print(f"{m:.3f} ± {h:.3f}  {name}"
-          f"（直した値 {base * (1 + cs2) / 2:.2f}）")
+    print(f"{m:.2f} ± {h:.2f}  "
+          f"{base * (1 + cs2) / 2:.2f}  {name}")

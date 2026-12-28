@@ -22,7 +22,7 @@ def serve(gaps, service, c=1):
     # 同時なら DONE が先
     DONE, COME = 0, 1
     # 予定表
-    plan = [(came[0], COME, 0)]
+    plan = [(t, COME, 0) for t in came[:1]]
     # 列と、応対中の人数
     line, busy = deque(), 0
     out = [0.0] * len(came)

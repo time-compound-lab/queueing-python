@@ -27,7 +27,7 @@ def desk(gaps, service, c=1, room=math.inf,
     order = order or range(n)
     out, fate = [0.0] * n, [None] * n
     DONE, QUIT, COME = 0, 1, 2
-    plan = [(came[0], COME, 0)]
+    plan = [(t, COME, 0) for t in came[:1]]
     line, waiting, busy = [], 0, 0
     while plan:
         now, what, i = heapq.heappop(plan)
@@ -96,6 +96,8 @@ for f, name in ((exp1, "指数分布"), (one, "ぴったり 1"),
 # qsim.py に入れる
 def erlang_a(lam, mu, c, theta):
     """待ちきれずに帰る割合と、待たされる割合（M/M/c+M）"""
+    if theta <= 0:
+        raise ValueError("theta は 0 より大きく")
     p, total, late, queue, n = 1.0, 1.0, 0.0, 0.0, 0
     while n < c or p > total * 1e-12:
         n += 1

@@ -6,6 +6,21 @@ import math
 import random
 from statistics import fmean, stdev
 
+
+def textbook(xs):
+    half = 1.96 * stdev(xs) / math.sqrt(len(xs))
+    return fmean(xs), half
+
+
+hit = 0
+for seed in range(1000):
+    rng = random.Random(seed)
+    xs = [rng.expovariate(1 / 9) for _ in range(1000)]
+    m, h = textbook(xs)
+    hit += abs(m - 9) <= h
+print(f"{hit / 1000:.0%}")
+
+
 from qsim import waits
 
 
@@ -15,11 +30,6 @@ def shop(rho, n, seed):
     g = [rng.expovariate(rho) for _ in range(n)]
     s = [rng.expovariate(1.0) for _ in range(n)]
     return waits(g, s)
-
-
-def textbook(xs):
-    half = 1.96 * stdev(xs) / math.sqrt(len(xs))
-    return fmean(xs), half
 
 
 for seed in range(4):

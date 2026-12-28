@@ -9,20 +9,27 @@ from statistics import fmean, variance
 
 from qsim import ci, mmc, waits_c
 
+# 営業時間（分）
+OPEN = 480
 days = {}
 with open("data/desk.csv", encoding="utf-8") as f:
     for r in csv.DictReader(f):
         row = float(r["arrive"]), float(r["service"])
         days.setdefault(int(r["day"]), []).append(row)
-days = list(days.values())
+# 来た順にそろえる
+days = [sorted(d, key=lambda r: r[0])
+        for d in days.values()]
 
 service = [s for d in days for _, s in d]
 n, mean = len(service), fmean(service)
 cs2 = variance(service) / mean**2
-lam = n / (480 * len(days))
+lam = n / (OPEN * len(days))
 print(f"{n} 人  1 分に {lam:.3f} 人")
 print(f"応対 {mean:.2f} 分  変動係数の 2 乗 {cs2:.2f}")
-print("1 日の人数", *(len(d) for d in days))
+print("1 日の人数")
+size = [len(d) for d in days]
+print(*size[:5])
+print(*size[5:])
 
 
 for c in (3, 4, 5, 6):
@@ -41,11 +48,10 @@ def split(day):
     return gaps, [s for _, s in day]
 
 
-def test(some_days, c, times=400):
-    """記録の値、混ぜた値の下と上の端、記録以上の割合"""
+def mix(some_days, c, times=400):
+    """順番を混ぜて流した値を、小さい順に"""
     rng = random.Random(15_000)
     pairs = [split(d) for d in some_days]
-    real = fmean(flow(g, s, c) for g, s in pairs)
     mixed = []
     for _ in range(times):
         one = []
@@ -54,32 +60,50 @@ def test(some_days, c, times=400):
             rng.shuffle(s)
             one.append(flow(g, s, c))
         mixed.append(fmean(one))
-    mixed.sort()
-    lo, hi = mixed[times // 40], mixed[-times // 40]
+    return sorted(mixed)
+
+
+def test(some_days, c):
+    """記録の値、混ぜた値の下と上の端、記録以上の割合"""
+    real = fmean(flow(*split(d), c)
+                 for d in some_days)
+    mixed = mix(some_days, c)
+    cut = len(mixed) // 40
+    lo, hi = mixed[cut], mixed[-cut]
     share = fmean(x >= real for x in mixed)
     return real, lo, hi, share
 
 
 print("day  real   mixed        share")
-for k in range(10):
-    real, lo, hi, p = test([days[k]], 4)
-    print(f"{k + 1:3} {real:5.2f}"
+for k, day in enumerate(days, 1):
+    real, lo, hi, p = test([day], 4)
+    print(f"{k:3} {real:5.2f}"
           f"  {lo:.2f} - {hi:.2f}  {p:6.1%}")
 
 
+print("c formula  real   mixed")
 for c in (3, 4, 5):
+    f = mmc(lam, 1 / mean, c)["Wq"] * (1 + cs2) / 2
     real, lo, hi, p = test(days, c)
-    print(f"{c} {real:5.2f}  {lo:.2f} - {hi:.2f}"
-          f"  {p:6.1%}")
+    print(f"{c} {f:6.2f} {real:6.2f}"
+          f"  {lo:5.2f} - {hi:5.2f} {p:5.1%}")
 
 
-per_hour = [0.0] * 8
+hours = math.ceil(OPEN / 60)
+
+
+def box(t):
+    """何時間目か。閉店ちょうどの客は、最後の箱"""
+    return min(int(t // 60), hours - 1)
+
+
+per_hour = [0.0] * hours
 for d in days:
     for t, _ in d:
-        per_hour[int(t // 60)] += 1 / len(days)
+        per_hour[box(t)] += 1 / len(days)
 print("9 時から", *(f"{x:.0f}" for x in per_hour))
 top = max(per_hour) / 60 * mean
-print(f"いちばん忙しい時間の仕事 {top:.1f} アーラン")
+print(f"忙しい 1 時間の仕事 {top:.1f} アーラン")
 
 size = [len(d) for d in days]
 print(f"1 日の人数の分散 ÷ 平均"
@@ -94,10 +118,10 @@ for c in (3, 4, 5, 6):
 def learn(some_days):
     """記録から、モデルに要る 3 つのものを取り出す"""
     k = len(some_days)
-    rate = [0.0] * 8
+    rate = [0.0] * hours
     for d in some_days:
         for t, _ in d:
-            rate[int(t // 60)] += 1 / 60 / k
+            rate[box(t)] += 1 / 60 / k
     size = [len(d) for d in some_days]
     m = fmean(size)
     sway = math.sqrt(max(0.0, variance(size) - m)) / m
@@ -107,13 +131,13 @@ def learn(some_days):
 
 def make_day(model, rng, more=1.0):
     rate, sway, service = model
-    busy = max(0.0, rng.gauss(1.0, sway)) * more
+    busy = max(0.05, rng.gauss(1.0, sway)) * more
     top, t, out = max(rate) * busy, 0.0, []
     while True:
         t += rng.expovariate(top)
-        if t >= 480:
+        if t >= OPEN:
             return out
-        now = rate[int(t // 60)] * busy
+        now = rate[box(t)] * busy
         if rng.random() < now / top:
             out.append((t, rng.choice(service)))
 
@@ -122,7 +146,7 @@ def predict(model, c, seed, days=500, more=1.0):
     rng = random.Random(seed)
     made = [make_day(model, rng, more)
             for _ in range(days)]
-    return ci([flow(*split(d), c) for d in made])
+    return ci([flow(*split(d), c) for d in made if d])
 
 
 model = learn(days)
@@ -152,15 +176,15 @@ import make_record
 rng = random.Random(15_002)
 truth = [make_record.one_day(rng)
          for _ in range(2000)]
-print("c  formula record  model   truth")
+print("c formula record model  truth")
 for c in (3, 4, 5, 6):
     a = (mmc(lam, 1 / mean, c)["Wq"]
          * (1 + cs2) / 2)
     b, _ = ci([flow(*split(d), c) for d in days])
     m, _ = predict(model, c, 15_000)
     t, h = ci([flow(*split(d), c) for d in truth])
-    print(f"{c} {a:7.2f} {b:6.2f} {m:6.2f}"
-          f" {t:7.2f} ± {h:.2f}")
+    print(f"{c} {a:6.2f} {b:6.2f} {m:6.2f}"
+          f" {t:6.2f} ± {h:.2f}")
 
 
 print("c  model     range         truth")
@@ -173,3 +197,43 @@ for c in (5, 6):
     t, _ = ci([flow(*split(d), c) for d in future])
     print(f"{c} {m:6.2f}  {lo:5.2f} - {hi:5.2f}"
           f"  {t:6.2f}")
+
+
+def judge(days, goal, open_min):
+    """判定と、窓口の数（決められなければ None）"""
+    service = [s for d in days for _, s in d]
+    mean = fmean(service)
+    fix = (1 + variance(service) / mean**2) / 2
+    lam = len(service) / (open_min * len(days))
+
+    def formula(c):
+        return mmc(lam, 1 / mean, c)["Wq"] * fix
+
+    first = c = int(lam * mean) + 1
+    while formula(c) > goal:
+        c += 1
+    w = formula(c)
+    real, lo, hi, _ = test(days, c)
+    print(f"窓口 {c}  公式 {w:.2f} 分")
+    print(f"記録 {real:.2f}  "
+          f"混ぜて {lo:.2f} - {hi:.2f}")
+    if len(days) < 5:
+        return "記録が足りない", None
+    if real < lo or real > hi:
+        why = "順番に意味がある"
+    elif w < lo or w > hi:
+        why = "順番のほかに違いがある"
+    elif hi > goal:
+        return "記録が足りない", None
+    else:
+        return "違いは見つからない", c
+    # 公式は使わず、記録をそのまま流して決める
+    for c in range(first, len(service) + 1):
+        m, h = ci([flow(*split(d), c) for d in days])
+        if m + h <= goal:
+            return why, c
+    return why, None
+
+
+print(*judge(days, 2, OPEN))
+print(*judge(days[:1], 2, OPEN))

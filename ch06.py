@@ -47,8 +47,8 @@ def one_run(lam, mu, seed, n=200_000):
 
 f = mm1(0.9, 1.0)
 theory = (f["Wq"], 1 - f["rho"], f["rho"] ** 10, 0.01)
-names = ("待ち時間の平均", "待たない割合",
-         "10 人以上いた割合", "46.05 分を超えた割合")
+names = ("待ち時間", "待たない割合",
+         "10 人以上", "46 分超")
 seeds = range(6000, 6020)
 runs = [one_run(0.9, 1.0, seed) for seed in seeds]
 print("formula  simulation")

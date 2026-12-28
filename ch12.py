@@ -102,6 +102,7 @@ def average_day(load):
             [sum(x) for x in zip(*counts)])
 
 
+print("day  peak   flat hourly     sim")
 for load in (0.3, 0.5, 0.6, 0.7):
     total, count = average_day(load)
     flat = load / (1 - load)

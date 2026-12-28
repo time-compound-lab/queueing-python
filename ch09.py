@@ -6,6 +6,8 @@
 def mg1(lam, mean, cs2):
     """M/G/1 の、待ち時間の平均"""
     rho = lam * mean
+    if rho >= 1:
+        raise ValueError("利用率が 1 以上：列が伸び続ける")
     return rho / (1 - rho) * (1 + cs2) / 2 * mean
 
 
@@ -41,16 +43,16 @@ one = lambda rng: 1.0
 flat = lambda rng: rng.uniform(0, 2)
 exp1 = lambda rng: rng.expovariate(1.0)
 kinds = ((one, 0, "ぴったり 1"),
-         (flat, 1 / 3, "0 から 2 まで一様"),
+         (flat, 1 / 3, "0〜2 で一様"),
          (exp1, 1, "指数分布"),
          (lognormal, 2, "対数正規分布"),
-         (two_kinds, 5.5, "1 割の客が長引く"))
-print("formula  simulation     cs2")
+         (two_kinds, 5.5, "1 割が長引く"))
+print(" calc  simulation   cs2")
 for svc, cs2, name in kinds:
     m, h = ci([run(0.8, svc, k) for k in seeds])
     f = mg1(0.8, 1, cs2)
-    print(f"{f:7.2f} {m:6.2f} ± {h:.2f}"
-          f"  {cs2:5.2f}  {name}")
+    print(f"{f:5.2f} {m:5.2f} ± {h:.2f}"
+          f"  {cs2:.2f}  {name}")
 
 
 def mixed(parts, lam):
@@ -80,17 +82,19 @@ f = mg1(0.8, 1, square - 1)
 xs = [run(0.8, pareto(alpha), k)
       for k in range(9000, 9100)]
 m, h = ci(xs)
-print(f"{f:.2f}         公式")
-print(f"{m:.2f} ± {h:.2f}  100 回の平均")
-print(f"{median(xs):.2f}         100 回の、まん中の値")
-print(f"{min(xs):.2f}         いちばん短い回")
-print(f"{max(xs):.2f}         いちばん長い回")
+print(f"{f:5.2f}         公式")
+print(f"{m:5.2f} ± {h:.2f}  100 回の平均")
+print(f"{median(xs):5.2f}         100 回の、まん中の値")
+print(f"{min(xs):5.2f}         いちばん短い回")
+print(f"{max(xs):5.2f}         いちばん長い回")
 print(f"{sum(x < f for x in xs)} 回が、公式より短い")
 
 
 # qsim.py に入れる
 def kingman(rho, ca2, cs2, mean=1.0):
     """G/G/1 の、待ち時間の平均の近似"""
+    if rho >= 1:
+        raise ValueError("利用率が 1 以上：列が伸び続ける")
     return rho / (1 - rho) * (ca2 + cs2) / 2 * mean
 
 

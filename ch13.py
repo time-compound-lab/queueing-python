@@ -39,8 +39,9 @@ for svc, name in ((exp1, "応対が指数分布"),
                   (lambda rng: 1.0, "応対が一定")):
     rows = [look(leaving(0.8, svc, k)) for k in seeds]
     (m, _), (c, h), (r, i) = map(ci, zip(*rows))
-    print(f"{m:.3f}  {c:.3f} ± {h:.3f}"
-          f"  {r:6.3f} ± {i:.3f}  {name}")
+    print(name)
+    print(f"  {m:.2f}  {c:.3f} ± {h:.3f}"
+          f"  {r:.3f} ± {i:.3f}")
 
 
 def flows(outside, route):
@@ -63,6 +64,7 @@ mean = [1.0, 1.5, 1.0]
 lam = flows(outside, route)
 rho = [x * m for x, m in zip(lam, mean)]
 L = [r / (1 - r) for r in rho]
+print("  lam  rho     L")
 for x, r, n in zip(lam, rho, L):
     print(f"{x:.3f} {r:4.0%} {n:5.2f}")
 print(f"{sum(L) / sum(outside):.2f} 分  手続きの時間")
@@ -161,7 +163,7 @@ cases = ((mean, 0.2, "いまのまま"),
          (mean, 0.1, "やり直しを 1 割に"))
 for m, back, name in cases:
     W, rho = office(m, back)
-    print(f"{W:5.2f} 分 ",
+    print(f"{W:5.2f}",
           " ".join(f"{r:4.0%}" for r in rho), name)
 
 

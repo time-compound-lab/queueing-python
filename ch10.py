@@ -58,17 +58,19 @@ def two_class(share, seed):
     return a, b, share * a + (1 - share) * b
 
 
-print("share   W1            W2           all")
+print("share formula  simulation")
 for share in (0.1, 0.5, 0.9):
     r1, W0 = 0.9 * share, 0.9 * 2 / 2
     f1 = W0 / (1 - r1)
     rows = [two_class(share, seed) for seed in seeds]
     (a, i), (b, j), (c, k) = map(ci, zip(*rows))
     f2 = f1 / 0.1
-    print(f"{share:4.0%} {f1:5.2f} {f2:13.2f}"
-          f" {9:12.2f}  公式")
-    print(f"     {a:5.2f} ± {i:.2f}"
-          f"  {b:5.2f} ± {j:.2f}  {c:5.2f} ± {k:.2f}")
+    print(f"{share:5.0%} {f1:7.2f}"
+          f"  {a:5.2f} ± {i:.2f}  組 1")
+    print(f"      {f2:7.2f}"
+          f"  {b:5.2f} ± {j:.2f}  組 2")
+    print(f"      {9:7.2f}"
+          f"  {c:5.2f} ± {k:.2f}  全員")
 
 
 fifo = lambda s, rng: range(len(s))
@@ -86,13 +88,13 @@ def by_kind(rule, seed, n=200_000):
 
 
 def table(rules):
-    print("  mean           99%   long    max")
+    print(" mean         99% long   max")
     for name, rule in rules:
         rows = [by_kind(rule, seed) for seed in seeds]
         (m, h), (q, _), (z, _), (x, _) = (
             ci(xs) for xs in zip(*rows))
-        print(f"{m:6.2f} ± {h:.2f} {q:7.0f} {z:6.0f}"
-              f" {x:6.0f}  {name}")
+        print(f"{m:5.1f} ± {h:.1f} {q:4.0f} {z:4.0f}"
+              f" {x:5.0f}  {name}")
 
 
 table((("来た順", fifo), ("短い順", sjf)))
@@ -106,5 +108,5 @@ split = lambda s, rng: [
     (x > 1) * 10**9 + i for i, x in enumerate(s)]
 blind = lambda s, rng: [rng.random() for _ in s]
 
-table((("短い順（正確）", sjf), ("短い順（見当）", guess),
-       ("2 つに分ける", split), ("くじ引き", blind)))
+table((("正確な長さ", sjf), ("見当の長さ", guess),
+       ("2 組分け", split), ("くじ引き", blind)))

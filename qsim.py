@@ -30,7 +30,7 @@ def serve(gaps, service, c=1):
     # 同時なら DONE が先
     DONE, COME = 0, 1
     # 予定表
-    plan = [(came[0], COME, 0)]
+    plan = [(t, COME, 0) for t in came[:1]]
     # 列と、応対中の人数
     line, busy = deque(), 0
     out = [0.0] * len(came)
@@ -127,7 +127,7 @@ def desk(gaps, service, c=1, room=math.inf,
     order = order or range(n)
     out, fate = [0.0] * n, [None] * n
     DONE, QUIT, COME = 0, 1, 2
-    plan = [(came[0], COME, 0)]
+    plan = [(t, COME, 0) for t in came[:1]]
     line, waiting, busy = [], 0, 0
     while plan:
         now, what, i = heapq.heappop(plan)
@@ -162,6 +162,8 @@ def desk(gaps, service, c=1, room=math.inf,
 
 def erlang_a(lam, mu, c, theta):
     """待ちきれずに帰る割合と、待たされる割合（M/M/c+M）"""
+    if theta <= 0:
+        raise ValueError("theta は 0 より大きく")
     p, total, late, queue, n = 1.0, 1.0, 0.0, 0.0, 0
     while n < c or p > total * 1e-12:
         n += 1
@@ -183,11 +185,15 @@ def erlang_a(lam, mu, c, theta):
 def mg1(lam, mean, cs2):
     """M/G/1 の、待ち時間の平均"""
     rho = lam * mean
+    if rho >= 1:
+        raise ValueError("利用率が 1 以上：列が伸び続ける")
     return rho / (1 - rho) * (1 + cs2) / 2 * mean
 
 
 def kingman(rho, ca2, cs2, mean=1.0):
     """G/G/1 の、待ち時間の平均の近似"""
+    if rho >= 1:
+        raise ValueError("利用率が 1 以上：列が伸び続ける")
     return rho / (1 - rho) * (ca2 + cs2) / 2 * mean
 
 
