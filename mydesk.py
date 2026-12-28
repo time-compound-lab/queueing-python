@@ -91,7 +91,13 @@ def load(path, open_min):
     days = {}
     # 表計算ソフトが付ける、頭の見えない印も読める読み方
     with open(path, encoding="utf-8-sig", newline="") as f:
-        rows = csv.DictReader(f)
+        try:
+            lines = f.read().splitlines()
+        except UnicodeDecodeError:
+            sys.exit("CSV の文字コードが UTF-8 ではありません。「CSV UTF-8」で保存し直してください")
+        rows = csv.DictReader(lines, skipinitialspace=True)
+        if rows.fieldnames:
+            rows.fieldnames = [n.strip().lower() for n in rows.fieldnames]
         lack = {"day", "arrive", "service"} - set(rows.fieldnames or [])
         if lack:
             sys.exit("1 行目に、この列の名前がありません：" + "、".join(sorted(lack)))
