@@ -105,10 +105,10 @@ plans = (([0.04, 0.10, 0.06], "いまのまま"),
          ([0.02, 0.10, 0.06], "アプリを 2 倍速く"),
          ([0.04, 0.05, 0.06], "データベースを 2 倍速く"),
          ([0.04, 0.05, 0.03], "ディスクも 2 倍速く"))
-print("   30人      100人     200人")
+print("       30人       100人       200人")
 for d, name in plans:
     t = mva(d, think, 200)
-    cells = [f"{x:4.1f}/{r:4.1f}"
+    cells = [f"{x:.1f}/{r:.1f}"
              for x, r in (t[29], t[99], t[199])]
     print(name)
-    print(" ", " ".join(cells))
+    print(*(f"{cell:>11}" for cell in cells))
